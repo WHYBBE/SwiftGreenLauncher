@@ -40,7 +40,9 @@ struct ContentView: View {
         HStack(spacing: 12) {
             TextField("搜索应用...", text: $appStore.searchText)
                 .textFieldStyle(.roundedBorder)
-                .frame(width: 220)
+                .frame(width: 180)
+
+            sortMenu
 
             Spacer()
 
@@ -55,6 +57,8 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+
+            viewModePicker
 
             Button {
                 importFromFilePicker()
@@ -86,6 +90,45 @@ struct ContentView: View {
         .background(Color(nsColor: .windowBackgroundColor))
     }
 
+    private var sortMenu: some View {
+        Menu {
+            ForEach(SortField.allCases, id: \.self) { field in
+                Button {
+                    if appStore.sortField == field {
+                        appStore.sortAscending.toggle()
+                    } else {
+                        appStore.sortField = field
+                        appStore.sortAscending = true
+                    }
+                } label: {
+                    HStack {
+                        Text(field.label)
+                        if appStore.sortField == field {
+                            Image(systemName: appStore.sortAscending ? "chevron.up" : "chevron.down")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .help("排序方式")
+    }
+
+    private var viewModePicker: some View {
+        Picker("", selection: $appStore.viewMode) {
+            ForEach(ViewMode.allCases, id: \.self) { mode in
+                Image(systemName: mode.icon)
+                    .tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(width: 120)
+        .help("切换视图")
+    }
+
     @ViewBuilder
     private var mainContent: some View {
         if appStore.appDirectory == nil {
@@ -97,7 +140,14 @@ struct ContentView: View {
                 noResultsView
             }
         } else {
-            appListView
+            switch appStore.viewMode {
+            case .list:
+                listView
+            case .grid:
+                gridView
+            case .icons:
+                iconsView
+            }
         }
     }
 
@@ -153,11 +203,37 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private var appListView: some View {
+    private var listView: some View {
         ScrollView {
             LazyVStack(spacing: 8) {
                 ForEach(appStore.filteredApps) { app in
                     AppCardView(app: app)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private var gridView: some View {
+        ScrollView {
+            LazyVGrid(columns: [
+                GridItem(.adaptive(minimum: 280, maximum: 400), spacing: 12)
+            ], spacing: 12) {
+                ForEach(appStore.filteredApps) { app in
+                    AppGridView(app: app)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private var iconsView: some View {
+        ScrollView {
+            LazyVGrid(columns: [
+                GridItem(.adaptive(minimum: 90, maximum: 120), spacing: 16)
+            ], spacing: 16) {
+                ForEach(appStore.filteredApps) { app in
+                    AppIconView(app: app)
                 }
             }
             .padding(16)

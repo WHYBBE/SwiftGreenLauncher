@@ -1,5 +1,45 @@
 import SwiftUI
 
+enum ViewMode: String, CaseIterable {
+    case list = "list"
+    case grid = "grid"
+    case icons = "icons"
+
+    var label: String {
+        switch self {
+        case .list: return "列表"
+        case .grid: return "网格"
+        case .icons: return "图标"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .list: return "list.bullet"
+        case .grid: return "square.grid.2x2"
+        case .icons: return "square.grid.3x3"
+        }
+    }
+}
+
+enum SortField: String, CaseIterable {
+    case displayName = "displayName"
+    case identifier = "identifier"
+    case shortVersion = "shortVersion"
+    case fileSize = "fileSize"
+    case lastModified = "lastModified"
+
+    var label: String {
+        switch self {
+        case .displayName: return "名称"
+        case .identifier: return "Bundle ID"
+        case .shortVersion: return "版本"
+        case .fileSize: return "大小"
+        case .lastModified: return "修改日期"
+        }
+    }
+}
+
 class AppStore: ObservableObject {
     @Published var apps: [AppInfo] = []
     @Published var appDirectory: URL? {
@@ -14,6 +54,16 @@ class AppStore: ObservableObject {
     @Published var isScanning = false
     @Published var searchText = ""
 
+    @Published var viewMode: ViewMode = .list {
+        didSet { UserDefaults.standard.set(viewMode.rawValue, forKey: viewModeKey) }
+    }
+    @Published var sortField: SortField = .displayName {
+        didSet { UserDefaults.standard.set(sortField.rawValue, forKey: sortFieldKey) }
+    }
+    @Published var sortAscending: Bool = true {
+        didSet { UserDefaults.standard.set(sortAscending, forKey: sortAscendingKey) }
+    }
+
     @Published var importTasks: [ImportTask] = []
     @Published var importResults: [ImportResult] = []
     @Published var isImporting = false
@@ -21,14 +71,39 @@ class AppStore: ObservableObject {
 
     private let directoryKey = "SwiftGreenLauncher.appDirectory"
     private let bookmarkKey = "SwiftGreenLauncher.directoryBookmark"
+    private let viewModeKey = "SwiftGreenLauncher.viewMode"
+    private let sortFieldKey = "SwiftGreenLauncher.sortField"
+    private let sortAscendingKey = "SwiftGreenLauncher.sortAscending"
     private var directoryAccessScope: Any?
 
     var filteredApps: [AppInfo] {
-        guard !searchText.isEmpty else { return apps }
-        return apps.filter {
-            $0.name.localizedCaseInsensitiveContains(searchText) ||
-            $0.displayName.localizedCaseInsensitiveContains(searchText) ||
-            $0.identifier.localizedCaseInsensitiveContains(searchText)
+        let base: [AppInfo]
+        if searchText.isEmpty {
+            base = apps
+        } else {
+            base = apps.filter {
+                $0.name.localizedCaseInsensitiveContains(searchText) ||
+                $0.displayName.localizedCaseInsensitiveContains(searchText) ||
+                $0.identifier.localizedCaseInsensitiveContains(searchText)
+            }
+        }
+        return base.sorted { lhs, rhs in
+            let result: ComparisonResult
+            switch sortField {
+            case .displayName:
+                result = lhs.displayName.localizedStandardCompare(rhs.displayName)
+            case .identifier:
+                result = lhs.identifier.localizedStandardCompare(rhs.identifier)
+            case .shortVersion:
+                result = lhs.shortVersion.localizedStandardCompare(rhs.shortVersion)
+            case .fileSize:
+                result = lhs.fileSize < rhs.fileSize ? .orderedAscending : (lhs.fileSize > rhs.fileSize ? .orderedDescending : .orderedSame)
+            case .lastModified:
+                let lDate = lhs.lastModified ?? .distantPast
+                let rDate = rhs.lastModified ?? .distantPast
+                result = lDate < rDate ? .orderedAscending : (lDate > rDate ? .orderedDescending : .orderedSame)
+            }
+            return sortAscending ? result == .orderedAscending : result == .orderedDescending
         }
     }
 
@@ -39,6 +114,7 @@ class AppStore: ObservableObject {
     }
 
     init() {
+        loadViewPreferences()
         loadDirectoryPreference()
     }
 
@@ -51,7 +127,7 @@ class AppStore: ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async {
             let found = AppScanner.scan(directory: dir)
             DispatchQueue.main.async {
-                self.apps = found.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+                self.apps = found
                 self.isScanning = false
             }
         }
@@ -170,5 +246,17 @@ class AppStore: ObservableObject {
         if let path = UserDefaults.standard.string(forKey: directoryKey) {
             appDirectory = URL(fileURLWithPath: path)
         }
+    }
+
+    private func loadViewPreferences() {
+        if let raw = UserDefaults.standard.string(forKey: viewModeKey),
+           let mode = ViewMode(rawValue: raw) {
+            viewMode = mode
+        }
+        if let raw = UserDefaults.standard.string(forKey: sortFieldKey),
+           let field = SortField(rawValue: raw) {
+            sortField = field
+        }
+        sortAscending = UserDefaults.standard.object(forKey: sortAscendingKey) as? Bool ?? true
     }
 }
