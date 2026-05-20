@@ -6,6 +6,7 @@ struct AppCardView: View {
     @State private var iconImage: NSImage?
     @State private var showDetail = false
     @State private var showDeleteConfirm = false
+    @State private var showCategoryPicker = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -40,15 +41,41 @@ struct AppCardView: View {
                     }
                 }
 
-                Text(app.identifier)
-                    .font(.caption2)
-                    .foregroundColor(.secondary.opacity(0.6))
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    Text(app.identifier)
+                        .font(.caption2)
+                        .foregroundColor(.secondary.opacity(0.6))
+                        .lineLimit(1)
+
+                    if !appStore.categoriesForApp(app).isEmpty {
+                        ForEach(appStore.categoriesForApp(app)) { cat in
+                            HStack(spacing: 2) {
+                                Circle()
+                                    .fill(Color(hex: cat.colorHex))
+                                    .frame(width: 6, height: 6)
+                                Text(cat.name)
+                                    .font(.system(size: 9))
+                            }
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(Color(hex: cat.colorHex).opacity(0.12)))
+                            .foregroundColor(Color(hex: cat.colorHex))
+                        }
+                    }
+                }
             }
 
             Spacer()
 
             sizeView
+
+            Button {
+                showCategoryPicker = true
+            } label: {
+                Image(systemName: "tag")
+            }
+            .buttonStyle(.borderless)
+            .help("设置分类")
 
             Button {
                 appStore.launchApp(app)
@@ -90,6 +117,10 @@ struct AppCardView: View {
         .onAppear { loadIcon() }
         .popover(isPresented: $showDetail) {
             AppDetailView(app: app)
+        }
+        .popover(isPresented: $showCategoryPicker) {
+            CategoryPickerView(app: app)
+                .environmentObject(appStore)
         }
         .alert("确认删除", isPresented: $showDeleteConfirm) {
             Button("取消", role: .cancel) {}

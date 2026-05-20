@@ -21,6 +21,8 @@
 		A100010100000000000012 /* ImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000012 /* ImportView.swift */; };
 		A100010100000000000013 /* AppGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000013 /* AppGridView.swift */; };
 		A100010100000000000014 /* AppIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000014 /* AppIconView.swift */; };
+		A100010100000000000015 /* AppCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000015 /* AppCategory.swift */; };
+		A100010100000000000017 /* CategoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000017 /* CategoryPickerView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,6 +41,8 @@
 		A100020100000000000012 /* ImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImportView.swift; sourceTree = "<group>"; };
 		A100020100000000000013 /* AppGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppGridView.swift; sourceTree = "<group>"; };
 		A100020100000000000014 /* AppIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIconView.swift; sourceTree = "<group>"; };
+		A100020100000000000015 /* AppCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCategory.swift; sourceTree = "<group>"; };
+		A100020100000000000017 /* CategoryPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -85,6 +89,7 @@
 				A100020100000000000002 /* AppInfo.swift */,
 				A100020100000000000003 /* AppStore.swift */,
 				A100020100000000000010 /* ImportModels.swift */,
+				A100020100000000000015 /* AppCategory.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -109,6 +114,7 @@
 				A100020100000000000012 /* ImportView.swift */,
 				A100020100000000000013 /* AppGridView.swift */,
 				A100020100000000000014 /* AppIconView.swift */,
+				A100020100000000000017 /* CategoryPickerView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -184,6 +190,8 @@
 				A100010100000000000012 /* ImportView.swift in Sources */,
 				A100010100000000000013 /* AppGridView.swift in Sources */,
 				A100010100000000000014 /* AppIconView.swift in Sources */,
+				A100010100000000000015 /* AppCategory.swift in Sources */,
+				A100010100000000000017 /* CategoryPickerView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -6,6 +6,7 @@ struct AppIconView: View {
     @State private var iconImage: NSImage?
     @State private var showDetail = false
     @State private var isHovered = false
+    @State private var showCategoryPicker = false
 
     var body: some View {
         VStack(spacing: 6) {
@@ -39,6 +40,16 @@ struct AppIconView: View {
             Text(app.shortVersion)
                 .font(.system(size: 9))
                 .foregroundColor(.secondary)
+
+            if !appStore.categoriesForApp(app).isEmpty {
+                HStack(spacing: 3) {
+                    ForEach(appStore.categoriesForApp(app)) { cat in
+                        Circle()
+                            .fill(Color(hex: cat.colorHex))
+                            .frame(width: 6, height: 6)
+                    }
+                }
+            }
         }
         .frame(width: 90)
         .padding(.vertical, 6)
@@ -52,12 +63,23 @@ struct AppIconView: View {
             appStore.launchApp(app)
         }
         .onTapGesture(count: 1) {
-            showDetail = true
+            showCategoryPicker = true
+        }
+        .contextMenu {
+            Button("启动") { appStore.launchApp(app) }
+            Button("详情") { showDetail = true }
+            Button("在 Finder 中显示") { appStore.revealInFinder(app) }
+            Divider()
+            Button("设置分类...") { showCategoryPicker = true }
         }
         .popover(isPresented: $showDetail) {
             AppDetailView(app: app)
         }
-        .help("双击启动，单击查看详情")
+        .popover(isPresented: $showCategoryPicker) {
+            CategoryPickerView(app: app)
+                .environmentObject(appStore)
+        }
+        .help("双击启动，单击设置分类")
     }
 
     @ViewBuilder

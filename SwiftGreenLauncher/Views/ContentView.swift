@@ -3,11 +3,16 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var appStore: AppStore
     @State private var dragOver = false
+    @State private var showGroupedByCategory = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            toolbar
-            mainContent
+        NavigationSplitView {
+            sidebar
+        } detail: {
+            VStack(spacing: 0) {
+                toolbar
+                mainContent
+            }
         }
         .sheet(isPresented: $appStore.showImportSheet) {
             ImportView()
@@ -36,6 +41,42 @@ struct ContentView: View {
         }
     }
 
+    private var sidebar: some View {
+        VStack(spacing: 0) {
+            List(selection: $appStore.selectedCategory) {
+                Section("分类") {
+                    Label("全部应用", systemImage: "app.dashed")
+                        .tag(SidebarSelection.all)
+
+                    ForEach(appStore.categories) { cat in
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(Color(hex: cat.colorHex))
+                                .frame(width: 10, height: 10)
+                            Text(cat.name)
+                        }
+                        .tag(SidebarSelection.category(cat.id))
+                    }
+                }
+            }
+            .listStyle(.sidebar)
+
+            HStack {
+                Spacer()
+
+                Button {
+                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                .buttonStyle(.borderless)
+                .help("分类设置")
+            }
+            .padding(10)
+        }
+        .frame(minWidth: 160)
+    }
+
     private var toolbar: some View {
         HStack(spacing: 12) {
             TextField("搜索应用...", text: $appStore.searchText)
@@ -57,6 +98,12 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+
+            Toggle(isOn: $showGroupedByCategory) {
+                Image(systemName: "rectangle.split.1x2")
+            }
+            .toggleStyle(.button)
+            .help("按分类分组显示")
 
             viewModePicker
 
@@ -139,6 +186,8 @@ struct ContentView: View {
             } else {
                 noResultsView
             }
+        } else if showGroupedByCategory {
+            groupedContentView
         } else {
             switch appStore.viewMode {
             case .list:
@@ -201,6 +250,62 @@ struct ContentView: View {
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var groupedContentView: some View {
+        ScrollView {
+            LazyVStack(spacing: 16, pinnedViews: []) {
+                ForEach(appStore.appsGroupedByCategory, id: \.0?.id) { entry in
+                    categorySection(category: entry.0, apps: entry.1)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func categorySection(category: AppCategory?, apps: [AppInfo]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                if let cat = category {
+                    Circle()
+                        .fill(Color(hex: cat.colorHex))
+                        .frame(width: 10, height: 10)
+                    Text(cat.name)
+                } else {
+                    Image(systemName: "tray")
+                        .font(.caption)
+                    Text("未分类")
+                }
+                Text("(\(apps.count))")
+                    .foregroundColor(.secondary)
+            }
+            .font(.headline)
+
+            switch appStore.viewMode {
+            case .list:
+                LazyVStack(spacing: 8) {
+                    ForEach(apps) { app in
+                        AppCardView(app: app)
+                    }
+                }
+            case .grid:
+                LazyVGrid(columns: [
+                    GridItem(.adaptive(minimum: 280, maximum: 400), spacing: 12)
+                ], spacing: 12) {
+                    ForEach(apps) { app in
+                        AppGridView(app: app)
+                    }
+                }
+            case .icons:
+                LazyVGrid(columns: [
+                    GridItem(.adaptive(minimum: 90, maximum: 120), spacing: 16)
+                ], spacing: 16) {
+                    ForEach(apps) { app in
+                        AppIconView(app: app)
+                    }
+                }
+            }
+        }
     }
 
     private var listView: some View {

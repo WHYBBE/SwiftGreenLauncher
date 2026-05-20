@@ -7,6 +7,7 @@ struct AppGridView: View {
     @State private var showDetail = false
     @State private var showDeleteConfirm = false
     @State private var isHovered = false
+    @State private var showCategoryPicker = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -30,6 +31,25 @@ struct AppGridView: View {
                     Text(app.shortVersion)
                         .font(.caption2)
                         .foregroundColor(.secondary)
+
+                    if !appStore.categoriesForApp(app).isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 3) {
+                                ForEach(appStore.categoriesForApp(app)) { cat in
+                                    HStack(spacing: 2) {
+                                        Circle()
+                                            .fill(Color(hex: cat.colorHex))
+                                            .frame(width: 5, height: 5)
+                                        Text(cat.name)
+                                            .font(.system(size: 8))
+                                    }
+                                    .padding(.horizontal, 3)
+                                    .padding(.vertical, 1)
+                                    .background(Capsule().fill(Color(hex: cat.colorHex).opacity(0.12)))
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Spacer()
@@ -55,6 +75,14 @@ struct AppGridView: View {
                 Spacer()
 
                 if isHovered {
+                    Button {
+                        showCategoryPicker = true
+                    } label: {
+                        Image(systemName: "tag")
+                            .font(.caption)
+                    }
+                    .buttonStyle(.borderless)
+
                     Button {
                         appStore.launchApp(app)
                     } label: {
@@ -90,6 +118,10 @@ struct AppGridView: View {
         .onAppear { loadIcon() }
         .popover(isPresented: $showDetail) {
             AppDetailView(app: app)
+        }
+        .popover(isPresented: $showCategoryPicker) {
+            CategoryPickerView(app: app)
+                .environmentObject(appStore)
         }
         .alert("确认删除", isPresented: $showDeleteConfirm) {
             Button("取消", role: .cancel) {}

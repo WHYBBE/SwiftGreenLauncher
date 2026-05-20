@@ -40,6 +40,11 @@ enum SortField: String, CaseIterable {
     }
 }
 
+enum SidebarSelection: Hashable {
+    case all
+    case category(UUID)
+}
+
 class AppStore: ObservableObject {
     @Published var apps: [AppInfo] = []
     @Published var appDirectory: URL? {
@@ -64,6 +69,14 @@ class AppStore: ObservableObject {
         didSet { UserDefaults.standard.set(sortAscending, forKey: sortAscendingKey) }
     }
 
+    @Published var categories: [AppCategory] = [] {
+        didSet { saveCategories() }
+    }
+    @Published var appCategoryMap: [String: [UUID]] = [:] {
+        didSet { saveAppCategoryMap() }
+    }
+    @Published var selectedCategory: SidebarSelection = .all
+
     @Published var importTasks: [ImportTask] = []
     @Published var importResults: [ImportResult] = []
     @Published var isImporting = false
@@ -74,6 +87,8 @@ class AppStore: ObservableObject {
     private let viewModeKey = "SwiftGreenLauncher.viewMode"
     private let sortFieldKey = "SwiftGreenLauncher.sortField"
     private let sortAscendingKey = "SwiftGreenLauncher.sortAscending"
+    private let categoriesKey = "SwiftGreenLauncher.categories"
+    private let appCategoryMapKey = "SwiftGreenLauncher.appCategoryMap"
     private var directoryAccessScope: Any?
 
     var filteredApps: [AppInfo] {
@@ -87,7 +102,18 @@ class AppStore: ObservableObject {
                 $0.identifier.localizedCaseInsensitiveContains(searchText)
             }
         }
-        return base.sorted { lhs, rhs in
+
+        let filtered: [AppInfo]
+        switch selectedCategory {
+        case .all:
+            filtered = base
+        case .category(let catID):
+            filtered = base.filter { app in
+                (appCategoryMap[app.identifier] ?? []).contains(catID)
+            }
+        }
+
+        return filtered.sorted { lhs, rhs in
             let result: ComparisonResult
             switch sortField {
             case .displayName:
@@ -113,8 +139,24 @@ class AppStore: ObservableObject {
         }
     }
 
+    var appsGroupedByCategory: [(AppCategory?, [AppInfo])] {
+        let filtered = self.filteredApps
+        let unassigned = filtered.filter { (appCategoryMap[$0.identifier] ?? []).isEmpty }
+        let grouped = categories.compactMap { cat -> (AppCategory, [AppInfo])? in
+            let appsInCat = filtered.filter { (appCategoryMap[$0.identifier] ?? []).contains(cat.id) }
+            return appsInCat.isEmpty ? nil : (cat, appsInCat)
+        }
+        var result: [(AppCategory?, [AppInfo])] = grouped
+        if !unassigned.isEmpty {
+            result.append((nil, unassigned))
+        }
+        return result
+    }
+
     init() {
         loadViewPreferences()
+        loadCategories()
+        loadAppCategoryMap()
         loadDirectoryPreference()
     }
 
@@ -180,6 +222,33 @@ class AppStore: ObservableObject {
                 self.isImporting = false
                 self.scanForApps()
             }
+        }
+    }
+
+    func categoriesForApp(_ app: AppInfo) -> [AppCategory] {
+        let ids = appCategoryMap[app.identifier] ?? []
+        return categories.filter { ids.contains($0.id) }
+    }
+
+    func setCategories(_ catIDs: [UUID], for app: AppInfo) {
+        appCategoryMap[app.identifier] = catIDs
+    }
+
+    func addCategory(name: String, colorHex: String) {
+        let cat = AppCategory(name: name, colorHex: colorHex)
+        categories.append(cat)
+    }
+
+    func updateCategory(_ cat: AppCategory) {
+        if let idx = categories.firstIndex(where: { $0.id == cat.id }) {
+            categories[idx] = cat
+        }
+    }
+
+    func deleteCategory(_ cat: AppCategory) {
+        categories.removeAll { $0.id == cat.id }
+        for key in appCategoryMap.keys {
+            appCategoryMap[key]?.removeAll { $0 == cat.id }
         }
     }
 
@@ -258,5 +327,31 @@ class AppStore: ObservableObject {
             sortField = field
         }
         sortAscending = UserDefaults.standard.object(forKey: sortAscendingKey) as? Bool ?? true
+    }
+
+    private func saveCategories() {
+        if let data = try? JSONEncoder().encode(categories) {
+            UserDefaults.standard.set(data, forKey: categoriesKey)
+        }
+    }
+
+    private func loadCategories() {
+        if let data = UserDefaults.standard.data(forKey: categoriesKey),
+           let decoded = try? JSONDecoder().decode([AppCategory].self, from: data) {
+            categories = decoded
+        }
+    }
+
+    private func saveAppCategoryMap() {
+        if let data = try? JSONEncoder().encode(appCategoryMap) {
+            UserDefaults.standard.set(data, forKey: appCategoryMapKey)
+        }
+    }
+
+    private func loadAppCategoryMap() {
+        if let data = UserDefaults.standard.data(forKey: appCategoryMapKey),
+           let decoded = try? JSONDecoder().decode([String: [UUID]].self, from: data) {
+            appCategoryMap = decoded
+        }
     }
 }
