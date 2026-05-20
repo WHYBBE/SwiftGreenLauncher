@@ -4,11 +4,13 @@ struct AppCategory: Identifiable, Codable, Hashable {
     let id: UUID
     var name: String
     var colorHex: String
+    var isCollapsed: Bool
 
-    init(id: UUID = UUID(), name: String, colorHex: String) {
+    init(id: UUID = UUID(), name: String, colorHex: String, isCollapsed: Bool = false) {
         self.id = id
         self.name = name
         self.colorHex = colorHex
+        self.isCollapsed = isCollapsed
     }
 
     var color: Color {

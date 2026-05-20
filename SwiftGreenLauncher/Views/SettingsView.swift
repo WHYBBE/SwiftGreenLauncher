@@ -78,6 +78,7 @@ struct CategorySettingsTab: View {
     @EnvironmentObject var appStore: AppStore
     @State private var newCategoryName = ""
     @State private var newCategoryColorHex = AppCategory.randomHex()
+    @State private var newCategoryCollapsed = false
     @State private var showNewColorPicker = false
 
     var body: some View {
@@ -106,6 +107,10 @@ struct CategorySettingsTab: View {
                     TextField("分类名称", text: $newCategoryName)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { addCategory() }
+
+                    Toggle("折叠", isOn: $newCategoryCollapsed)
+                        .toggleStyle(.checkbox)
+                        .font(.caption)
 
                     Button("添加") {
                         addCategory()
@@ -144,9 +149,10 @@ struct CategorySettingsTab: View {
 
     private func addCategory() {
         guard !newCategoryName.isEmpty else { return }
-        appStore.addCategory(name: newCategoryName, colorHex: newCategoryColorHex)
+        appStore.addCategory(name: newCategoryName, colorHex: newCategoryColorHex, isCollapsed: newCategoryCollapsed)
         newCategoryName = ""
         newCategoryColorHex = AppCategory.randomHex()
+        newCategoryCollapsed = false
     }
 }
 
@@ -156,6 +162,7 @@ struct CategoryRow: View {
     @State private var isEditing = false
     @State private var editName = ""
     @State private var editColorHex = ""
+    @State private var editCollapsed = false
     @State private var showEditColorPicker = false
 
     var body: some View {
@@ -180,6 +187,10 @@ struct CategoryRow: View {
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { finishEditing() }
 
+                Toggle("折叠", isOn: $editCollapsed)
+                    .toggleStyle(.checkbox)
+                    .font(.caption)
+
                 Button { finishEditing() } label: {
                     Image(systemName: "checkmark.circle.fill")
                 }
@@ -198,6 +209,12 @@ struct CategoryRow: View {
 
                 Text(cat.name)
                     .font(.callout)
+
+                if cat.isCollapsed {
+                    Text("已折叠")
+                        .font(.caption2)
+                        .foregroundColor(.secondary)
+                }
 
                 Spacer()
 
@@ -228,11 +245,12 @@ struct CategoryRow: View {
         isEditing = true
         editName = cat.name
         editColorHex = cat.colorHex
+        editCollapsed = cat.isCollapsed
     }
 
     private func finishEditing() {
         guard !editName.isEmpty else { return }
-        appStore.updateCategory(AppCategory(id: cat.id, name: editName, colorHex: editColorHex))
+        appStore.updateCategory(AppCategory(id: cat.id, name: editName, colorHex: editColorHex, isCollapsed: editCollapsed))
         isEditing = false
     }
 }

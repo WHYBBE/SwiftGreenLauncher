@@ -108,8 +108,12 @@ class AppStore: ObservableObject {
         case .all:
             filtered = base
         case .category(let catID):
-            filtered = base.filter { app in
-                (appCategoryMap[app.identifier] ?? []).contains(catID)
+            if categories.first(where: { $0.id == catID })?.isCollapsed == true {
+                filtered = []
+            } else {
+                filtered = base.filter { app in
+                    (appCategoryMap[app.identifier] ?? []).contains(catID)
+                }
             }
         }
 
@@ -142,7 +146,7 @@ class AppStore: ObservableObject {
     var appsGroupedByCategory: [(AppCategory?, [AppInfo])] {
         let filtered = self.filteredApps
         let unassigned = filtered.filter { (appCategoryMap[$0.identifier] ?? []).isEmpty }
-        let grouped = categories.compactMap { cat -> (AppCategory, [AppInfo])? in
+        let grouped = categories.filter { !$0.isCollapsed }.compactMap { cat -> (AppCategory, [AppInfo])? in
             let appsInCat = filtered.filter { (appCategoryMap[$0.identifier] ?? []).contains(cat.id) }
             return appsInCat.isEmpty ? nil : (cat, appsInCat)
         }
@@ -234,8 +238,8 @@ class AppStore: ObservableObject {
         appCategoryMap[app.identifier] = catIDs
     }
 
-    func addCategory(name: String, colorHex: String) {
-        let cat = AppCategory(name: name, colorHex: colorHex)
+    func addCategory(name: String, colorHex: String, isCollapsed: Bool = false) {
+        let cat = AppCategory(name: name, colorHex: colorHex, isCollapsed: isCollapsed)
         categories.append(cat)
     }
 

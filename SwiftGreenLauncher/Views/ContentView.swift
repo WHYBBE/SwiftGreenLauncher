@@ -48,7 +48,7 @@ struct ContentView: View {
                     Label("全部应用", systemImage: "app.dashed")
                         .tag(SidebarSelection.all)
 
-                    ForEach(appStore.categories) { cat in
+                    ForEach(appStore.categories.filter { !$0.isCollapsed }) { cat in
                         HStack(spacing: 6) {
                             Circle()
                                 .fill(Color(hex: cat.colorHex))
