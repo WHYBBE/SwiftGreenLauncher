@@ -1,0 +1,216 @@
+import SwiftUI
+
+struct ContentView: View {
+    @EnvironmentObject var appStore: AppStore
+    @State private var dragOver = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            toolbar
+            mainContent
+        }
+        .sheet(isPresented: $appStore.showImportSheet) {
+            ImportView()
+                .environmentObject(appStore)
+        }
+        .onDrop(of: [.fileURL], isTargeted: $dragOver) { providers in
+            handleDrop(providers)
+        }
+        .overlay {
+            if dragOver && appStore.appDirectory != nil {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 3, dash: [10]))
+                    .foregroundColor(.accentColor)
+                    .padding(8)
+                    .overlay {
+                        VStack(spacing: 8) {
+                            Image(systemName: "plus.circle.fill")
+                                .font(.system(size: 40))
+                                .foregroundColor(.accentColor)
+                            Text("拖入 .app 文件以导入")
+                                .font(.headline)
+                                .foregroundColor(.accentColor)
+                        }
+                    }
+            }
+        }
+    }
+
+    private var toolbar: some View {
+        HStack(spacing: 12) {
+            TextField("搜索应用...", text: $appStore.searchText)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 220)
+
+            Spacer()
+
+            if appStore.isScanning {
+                ProgressView()
+                    .controlSize(.small)
+                Text("扫描中...")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            } else {
+                Text("\(appStore.filteredApps.count) 个应用")
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+            }
+
+            Button {
+                importFromFilePicker()
+            } label: {
+                Image(systemName: "square.and.arrow.down")
+            }
+            .buttonStyle(.borderless)
+            .help("导入应用")
+            .disabled(appStore.appDirectory == nil)
+
+            Button {
+                withAnimation { appStore.scanForApps() }
+            } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.borderless)
+            .help("重新扫描")
+
+            Button {
+                chooseDirectory()
+            } label: {
+                Image(systemName: "folder.badge.plus")
+            }
+            .buttonStyle(.borderless)
+            .help("选择应用目录")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    @ViewBuilder
+    private var mainContent: some View {
+        if appStore.appDirectory == nil {
+            emptySetupView
+        } else if appStore.filteredApps.isEmpty && !appStore.isScanning {
+            if appStore.searchText.isEmpty {
+                noAppsView
+            } else {
+                noResultsView
+            }
+        } else {
+            appListView
+        }
+    }
+
+    private var emptySetupView: some View {
+        VStack(spacing: 20) {
+            Image(systemName: "tray.and.arrow.down")
+                .font(.system(size: 56))
+                .foregroundColor(.accentColor)
+
+            Text("SwiftGreenLauncher")
+                .font(.title)
+                .fontWeight(.bold)
+
+            Text("选择一个目录来存放和管理你的便携应用")
+                .foregroundColor(.secondary)
+
+            Button("选择应用目录") {
+                chooseDirectory()
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var noAppsView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "folder")
+                .font(.system(size: 40))
+                .foregroundColor(.secondary)
+            Text("目录中未找到 .app 应用")
+                .foregroundColor(.secondary)
+            Text(appStore.appDirectory?.path ?? "")
+                .font(.caption)
+                .foregroundColor(.secondary.opacity(0.6))
+
+            Button("导入应用") {
+                importFromFilePicker()
+            }
+            .buttonStyle(.bordered)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var noResultsView: some View {
+        VStack(spacing: 12) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 40))
+                .foregroundColor(.secondary)
+            Text("未找到匹配的应用")
+                .foregroundColor(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var appListView: some View {
+        ScrollView {
+            LazyVStack(spacing: 8) {
+                ForEach(appStore.filteredApps) { app in
+                    AppCardView(app: app)
+                }
+            }
+            .padding(16)
+        }
+    }
+
+    private func chooseDirectory() {
+        let panel = NSOpenPanel()
+        panel.title = "选择应用存放目录"
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = true
+
+        if panel.runModal() == .OK, let url = panel.url {
+            appStore.saveDirectoryBookmark(for: url)
+            appStore.appDirectory = url
+        }
+    }
+
+    private func importFromFilePicker() {
+        let panel = NSOpenPanel()
+        panel.title = "选择要导入的 .app 文件"
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.application]
+
+        if panel.runModal() == .OK {
+            appStore.addImportSources(panel.urls, action: .copy)
+        }
+    }
+
+    private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
+        var urls: [URL] = []
+        let group = DispatchGroup()
+
+        for provider in providers {
+            group.enter()
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let url {
+                    urls.append(url)
+                }
+                group.leave()
+            }
+        }
+
+        group.notify(queue: .main) {
+            let appUrls = urls.filter { $0.pathExtension == "app" }
+            if !appUrls.isEmpty {
+                appStore.addImportSources(appUrls, action: .copy)
+            }
+        }
+        return true
+    }
+}
