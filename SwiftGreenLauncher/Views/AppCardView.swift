@@ -18,16 +18,6 @@ struct AppCardView: View {
                     Text(app.displayName)
                         .font(.headline)
                         .lineLimit(1)
-
-                    if appStore.appsNeedingUpdate.contains(where: { $0.id == app.id }) {
-                        Text(L10n.updatable)
-                            .font(.caption2)
-                            .fontWeight(.semibold)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 1)
-                            .background(Capsule().fill(Color.orange.opacity(0.2)))
-                            .foregroundColor(.orange)
-                    }
                 }
 
                 HStack(spacing: 8) {

@@ -149,6 +149,7 @@ enum L10n {
 
     // MARK: - Import
     static var importApps: String { lang == .zh ? "导入应用" : "Import Apps" }
+    static var importTo: String { lang == .zh ? "导入到" : "Import to" }
     static func updatableCount(_ n: Int) -> String {
         lang == .zh ? "\(n) 个可更新应用" : "\(n) updatable app(s)"
     }

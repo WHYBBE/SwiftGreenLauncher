@@ -10,27 +10,8 @@ struct AppIconView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ZStack {
-                iconView
-                    .frame(width: 64, height: 64)
-
-                if appStore.appsNeedingUpdate.contains(where: { $0.id == app.id }) {
-                    VStack {
-                        HStack {
-                            Spacer()
-                            Circle()
-                                .fill(Color.orange)
-                                .frame(width: 14, height: 14)
-                                .overlay(
-                                    Image(systemName: "arrow.triangle.2.circlepath")
-                                        .font(.system(size: 8))
-                                        .foregroundColor(.white)
-                                )
-                        }
-                        Spacer()
-                    }
-                }
-            }
+            iconView
+                .frame(width: 64, height: 64)
 
             Text(app.displayName)
                 .font(.caption)

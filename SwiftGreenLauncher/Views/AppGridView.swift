@@ -21,12 +21,6 @@ struct AppGridView: View {
                             .font(.callout)
                             .fontWeight(.medium)
                             .lineLimit(1)
-
-                        if appStore.appsNeedingUpdate.contains(where: { $0.id == app.id }) {
-                            Circle()
-                                .fill(Color.orange)
-                                .frame(width: 8, height: 8)
-                        }
                     }
                     Text(app.shortVersion)
                         .font(.caption2)

@@ -20,9 +20,19 @@ struct ImportView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(L10n.importApps)
                     .font(.headline)
-                Text(L10n.updatableCount(appStore.importTasks.filter { $0.isUpdate }.count))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
+                HStack(spacing: 8) {
+                    Text(L10n.updatableCount(appStore.importTasks.filter({ $0.isUpdate }).count))
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                    if appStore.directories.count > 1 {
+                        Picker(L10n.importTo, selection: $appStore.importTargetDirID) {
+                            ForEach(appStore.directories) { dir in
+                                Text(dir.name).tag(dir.id as UUID?)
+                            }
+                        }
+                        .lineLimit(1)
+                    }
+                }
             }
             Spacer()
             if appStore.isImporting {

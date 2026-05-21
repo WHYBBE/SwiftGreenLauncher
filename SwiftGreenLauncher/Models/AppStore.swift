@@ -89,6 +89,7 @@ class AppStore: ObservableObject {
     @Published var importResults: [ImportResult] = []
     @Published var isImporting = false
     @Published var showImportSheet = false
+    @Published var importTargetDirID: UUID?
 
     private let directoriesKey = "SwiftGreenLauncher.directories"
     private let viewModeKey = "SwiftGreenLauncher.viewMode"
@@ -168,12 +169,6 @@ class AppStore: ObservableObject {
                 result = lDate < rDate ? .orderedAscending : (lDate > rDate ? .orderedDescending : .orderedSame)
             }
             return sortAscending ? result == .orderedAscending : result == .orderedDescending
-        }
-    }
-
-    var appsNeedingUpdate: [AppInfo] {
-        apps.filter { app in
-            importTasks.contains { $0.existingApp?.id == app.id && $0.resolution != .skip }
         }
     }
 
@@ -270,6 +265,14 @@ class AppStore: ObservableObject {
     func addImportSources(_ urls: [URL], action: ImportAction) {
         let tasks = AppImporter.prepareImport(sourceURLs: urls, action: action, existingApps: apps)
         if tasks.isEmpty { return }
+        if importTargetDirID == nil {
+            switch selectedCategory {
+            case .directory(let dirID):
+                importTargetDirID = dirID
+            default:
+                importTargetDirID = directories.first?.id
+            }
+        }
         importTasks = tasks
         importResults = []
         showImportSheet = true
@@ -286,15 +289,16 @@ class AppStore: ObservableObject {
     }
 
     func executeImport() {
-        let dirs = activeDirectories
-        guard let dir = dirs.first else { return }
+        guard let targetID = importTargetDirID,
+              let dir = directories.first(where: { $0.id == targetID }) else { return }
         isImporting = true
         isScanning = true
         let tasks = importTasks
+        let allDirs = directories
         DispatchQueue.global(qos: .userInitiated).async {
             let results = AppImporter.execute(tasks: tasks, destinationDir: dir.url)
             var allFound: [AppInfo] = []
-            for d in dirs {
+            for d in allDirs {
                 let found = AppScanner.scan(directory: d.url)
                 allFound.append(contentsOf: found)
             }
