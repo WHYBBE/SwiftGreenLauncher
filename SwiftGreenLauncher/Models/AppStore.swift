@@ -129,8 +129,18 @@ class AppStore: ObservableObject {
         switch selectedCategory {
         case .all:
             filtered = base
-        case .directory:
-            filtered = base
+        case .directory(let dirID):
+            if let dir = directories.first(where: { $0.id == dirID }) {
+                let dirPath = URL(fileURLWithPath: dir.path).resolvingSymlinksInPath().path
+                filtered = base.filter { app in
+                    URL(fileURLWithPath: app.bundlePath.path)
+                        .resolvingSymlinksInPath()
+                        .path
+                        .hasPrefix(dirPath)
+                }
+            } else {
+                filtered = base
+            }
         case .category(let catID):
             if categories.first(where: { $0.id == catID })?.isCollapsed == true {
                 filtered = []
@@ -188,6 +198,9 @@ class AppStore: ObservableObject {
         loadAppCategoryMap()
         L10n.setLanguage(appLanguage)
         applyAppearance()
+        if !directories.isEmpty {
+            scanForApps()
+        }
     }
 
     func scanForApps() {
