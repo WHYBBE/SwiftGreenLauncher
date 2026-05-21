@@ -75,39 +75,55 @@ struct AppGridView: View {
 
                 Spacer()
 
-                if isHovered {
-                    Button {
-                        showCategoryPicker = true
-                    } label: {
-                        Image(systemName: "tag")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-
-                    Button {
-                        appStore.launchApp(app)
-                    } label: {
-                        Image(systemName: "play.fill")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-
-                    Button {
-                        showDetail = true
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
-
-                    Button(role: .destructive) {
-                        showDeleteConfirm = true
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.caption)
-                    }
-                    .buttonStyle(.borderless)
+                Button {
+                    appStore.launchApp(app)
+                } label: {
+                    Image(systemName: "play.fill")
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.borderless)
+                .help(L10n.launchApp)
+
+                Button {
+                    showCategoryPicker = true
+                } label: {
+                    Image(systemName: "tag")
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.setCategory)
+
+                Button {
+                    showDetail = true
+                } label: {
+                    Image(systemName: "info.circle")
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.detailInfo)
+
+                Button {
+                    appStore.revealInFinder(app)
+                } label: {
+                    Image(systemName: "folder")
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.revealInFinder)
+
+                Button(role: .destructive) {
+                    showDeleteConfirm = true
+                } label: {
+                    Image(systemName: "trash")
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .help(L10n.removeFromDir)
             }
         }
         .padding(10)

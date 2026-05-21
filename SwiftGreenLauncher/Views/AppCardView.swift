@@ -70,25 +70,32 @@ struct AppCardView: View {
             sizeView
 
             Button {
+                appStore.launchApp(app)
+            } label: {
+                Label(L10n.launch, systemImage: "play.fill")
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Color.accentColor.opacity(0.15)))
+            }
+            .buttonStyle(.plain)
+            .help(L10n.launchApp)
+
+            Button {
                 showCategoryPicker = true
             } label: {
                 Image(systemName: "tag")
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help(L10n.setCategory)
 
             Button {
-                appStore.launchApp(app)
-            } label: {
-                Image(systemName: "play.fill")
-            }
-            .buttonStyle(.borderless)
-            .help(L10n.launchApp)
-
-            Button {
                 showDetail = true
             } label: {
                 Image(systemName: "info.circle")
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help(L10n.detailInfo)
@@ -97,6 +104,8 @@ struct AppCardView: View {
                 appStore.revealInFinder(app)
             } label: {
                 Image(systemName: "folder")
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help(L10n.revealInFinder)
@@ -105,6 +114,8 @@ struct AppCardView: View {
                 showDeleteConfirm = true
             } label: {
                 Image(systemName: "trash")
+                    .frame(width: 30, height: 30)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .help(L10n.removeFromDir)
