@@ -1,7 +1,7 @@
 import Foundation
 
 struct AppInfo: Identifiable, Hashable {
-    let id = UUID()
+    var id: String { bundlePath.path }
     let bundlePath: URL
     let name: String
     let displayName: String
@@ -24,6 +24,10 @@ struct AppInfo: Identifiable, Hashable {
     }
 
     static func == (lhs: AppInfo, rhs: AppInfo) -> Bool {
-        lhs.bundlePath == rhs.bundlePath
+        lhs.bundlePath == rhs.bundlePath &&
+        lhs.version == rhs.version &&
+        lhs.shortVersion == rhs.shortVersion &&
+        lhs.fileSize == rhs.fileSize &&
+        lhs.lastModified == rhs.lastModified
     }
 }

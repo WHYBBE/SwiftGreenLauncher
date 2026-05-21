@@ -235,13 +235,16 @@ class AppStore: ObservableObject {
     func executeImport() {
         guard let dir = appDirectory else { return }
         isImporting = true
+        isScanning = true
         let tasks = importTasks
         DispatchQueue.global(qos: .userInitiated).async {
             let results = AppImporter.execute(tasks: tasks, destinationDir: dir)
+            let found = AppScanner.scan(directory: dir)
             DispatchQueue.main.async {
                 self.importResults = results
                 self.isImporting = false
-                self.scanForApps()
+                self.apps = found
+                self.isScanning = false
             }
         }
     }
