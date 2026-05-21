@@ -278,10 +278,10 @@ class AppStore: ObservableObject {
 
     func saveDirectoryBookmark(for url: URL) {
         do {
-            let data = try url.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
+            let data = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
             UserDefaults.standard.set(data, forKey: bookmarkKey)
         } catch {
-            print("Bookmark save failed: \(error)")
+            UserDefaults.standard.set(url.path.data(using: .utf8), forKey: bookmarkKey)
         }
     }
 
@@ -302,10 +302,7 @@ class AppStore: ObservableObject {
     }
 
     private func startAccessingAndScan() {
-        if let dir = appDirectory, dir.startAccessingSecurityScopedResource() {
-            directoryAccessScope = dir
-            scanForApps()
-        } else if appDirectory != nil {
+        if appDirectory != nil {
             scanForApps()
         }
     }
@@ -321,21 +318,6 @@ class AppStore: ObservableObject {
     }
 
     private func loadDirectoryPreference() {
-        if let data = UserDefaults.standard.data(forKey: bookmarkKey) {
-            var isStale = false
-            do {
-                let url = try URL(
-                    resolvingBookmarkData: data,
-                    options: .withSecurityScope,
-                    relativeTo: nil,
-                    bookmarkDataIsStale: &isStale
-                )
-                appDirectory = url
-                return
-            } catch {
-                print("Bookmark load failed: \(error)")
-            }
-        }
         if let path = UserDefaults.standard.string(forKey: directoryKey) {
             appDirectory = URL(fileURLWithPath: path)
         }

@@ -10,17 +10,7 @@ struct AppImporter {
     }
 
     static func execute(tasks: [ImportTask], destinationDir: URL) -> [ImportResult] {
-        let accessing = destinationDir.startAccessingSecurityScopedResource()
-        defer {
-            if accessing { destinationDir.stopAccessingSecurityScopedResource() }
-        }
-
         return tasks.map { task in
-            let sourceAccessing = task.sourceURL.startAccessingSecurityScopedResource()
-            defer {
-                if sourceAccessing { task.sourceURL.stopAccessingSecurityScopedResource() }
-            }
-
             let fm = FileManager.default
             let destName = resolveDestinationName(task: task, dir: destinationDir)
             let destURL = destinationDir.appendingPathComponent(destName)
@@ -56,12 +46,21 @@ struct AppImporter {
             case .move:
                 try fm.moveItem(at: task.sourceURL, to: destURL)
             }
+            removeQuarantine(at: destURL)
             let verb = task.action == .copy ? L10n.copied : L10n.moved
             let extra = task.isUpdate ? L10n.updated : ""
             return ImportResult(task: task, success: true, message: "\(verb)\(extra)", destinationURL: destURL)
         } catch {
             return ImportResult(task: task, success: false, message: L10n.importFailed(error.localizedDescription), destinationURL: nil)
         }
+    }
+
+    private static func removeQuarantine(at url: URL) {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/xattr")
+        process.arguments = ["-r", "-d", "com.apple.quarantine", url.path]
+        try? process.run()
+        process.waitUntilExit()
     }
 
     private static func resolveDestinationName(task: ImportTask, dir: URL) -> String {
