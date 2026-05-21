@@ -7,9 +7,9 @@ enum ViewMode: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .list: return "列表"
-        case .grid: return "网格"
-        case .icons: return "图标"
+        case .list: return L10n.viewList
+        case .grid: return L10n.viewGrid
+        case .icons: return L10n.viewIcons
         }
     }
 
@@ -31,11 +31,11 @@ enum SortField: String, CaseIterable {
 
     var label: String {
         switch self {
-        case .displayName: return "名称"
+        case .displayName: return L10n.sortName
         case .identifier: return "Bundle ID"
-        case .shortVersion: return "版本"
-        case .fileSize: return "大小"
-        case .lastModified: return "修改日期"
+        case .shortVersion: return L10n.sortVersion
+        case .fileSize: return L10n.sortSize
+        case .lastModified: return L10n.sortModified
         }
     }
 }
@@ -77,6 +77,19 @@ class AppStore: ObservableObject {
     }
     @Published var selectedCategory: SidebarSelection = .all
 
+    @Published var appLanguage: AppLanguage = .zh {
+        didSet {
+            L10n.setLanguage(appLanguage)
+            UserDefaults.standard.set(appLanguage.rawValue, forKey: languageKey)
+        }
+    }
+    @Published var appAppearance: AppAppearance = .system {
+        didSet {
+            applyAppearance()
+            UserDefaults.standard.set(appAppearance.rawValue, forKey: appearanceKey)
+        }
+    }
+
     @Published var importTasks: [ImportTask] = []
     @Published var importResults: [ImportResult] = []
     @Published var isImporting = false
@@ -89,6 +102,8 @@ class AppStore: ObservableObject {
     private let sortAscendingKey = "SwiftGreenLauncher.sortAscending"
     private let categoriesKey = "SwiftGreenLauncher.categories"
     private let appCategoryMapKey = "SwiftGreenLauncher.appCategoryMap"
+    private let languageKey = "SwiftGreenLauncher.language"
+    private let appearanceKey = "SwiftGreenLauncher.appearance"
     private var directoryAccessScope: Any?
 
     var filteredApps: [AppInfo] {
@@ -162,6 +177,8 @@ class AppStore: ObservableObject {
         loadCategories()
         loadAppCategoryMap()
         loadDirectoryPreference()
+        L10n.setLanguage(appLanguage)
+        applyAppearance()
     }
 
     func scanForApps() {
@@ -322,6 +339,14 @@ class AppStore: ObservableObject {
     }
 
     private func loadViewPreferences() {
+        if let raw = UserDefaults.standard.string(forKey: languageKey),
+           let lang = AppLanguage(rawValue: raw) {
+            appLanguage = lang
+        }
+        if let raw = UserDefaults.standard.string(forKey: appearanceKey),
+           let appearance = AppAppearance(rawValue: raw) {
+            appAppearance = appearance
+        }
         if let raw = UserDefaults.standard.string(forKey: viewModeKey),
            let mode = ViewMode(rawValue: raw) {
             viewMode = mode
@@ -331,6 +356,15 @@ class AppStore: ObservableObject {
             sortField = field
         }
         sortAscending = UserDefaults.standard.object(forKey: sortAscendingKey) as? Bool ?? true
+    }
+
+    private func applyAppearance() {
+        if let appearance = appAppearance.nsAppearance {
+            NSApp.appearance = appearance
+        } else {
+            NSApp.appearance = nil
+        }
+        NSApp.windows.forEach { $0.invalidateShadow() }
     }
 
     private func saveCategories() {

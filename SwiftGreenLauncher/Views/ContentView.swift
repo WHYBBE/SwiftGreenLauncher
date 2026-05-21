@@ -32,7 +32,7 @@ struct ContentView: View {
                             Image(systemName: "plus.circle.fill")
                                 .font(.system(size: 40))
                                 .foregroundColor(.accentColor)
-                            Text("拖入 .app 文件以导入")
+                            Text(L10n.dropToImport)
                                 .font(.headline)
                                 .foregroundColor(.accentColor)
                         }
@@ -44,8 +44,8 @@ struct ContentView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             List(selection: $appStore.selectedCategory) {
-                Section("分类") {
-                    Label("全部应用", systemImage: "app.dashed")
+                Section(L10n.categories) {
+                    Label(L10n.allApps, systemImage: "app.dashed")
                         .tag(SidebarSelection.all)
 
                     ForEach(appStore.categories.filter { !$0.isCollapsed }) { cat in
@@ -70,7 +70,7 @@ struct ContentView: View {
                     Image(systemName: "gearshape")
                 }
                 .buttonStyle(.borderless)
-                .help("分类设置")
+                .help(L10n.categorySettings)
             }
             .padding(10)
         }
@@ -79,7 +79,7 @@ struct ContentView: View {
 
     private var toolbar: some View {
         HStack(spacing: 12) {
-            TextField("搜索应用...", text: $appStore.searchText)
+            TextField(L10n.searchApps, text: $appStore.searchText)
                 .textFieldStyle(.roundedBorder)
                 .frame(width: 180)
 
@@ -90,11 +90,11 @@ struct ContentView: View {
             if appStore.isScanning {
                 ProgressView()
                     .controlSize(.small)
-                Text("扫描中...")
+                Text(L10n.scanning)
                     .font(.caption)
                     .foregroundColor(.secondary)
             } else {
-                Text("\(appStore.filteredApps.count) 个应用")
+                Text("\(appStore.filteredApps.count) \(L10n.appCount)")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -103,7 +103,7 @@ struct ContentView: View {
                 Image(systemName: "rectangle.split.1x2")
             }
             .toggleStyle(.button)
-            .help("按分类分组显示")
+            .help(L10n.groupByCategory)
 
             viewModePicker
 
@@ -113,7 +113,7 @@ struct ContentView: View {
                 Image(systemName: "square.and.arrow.down")
             }
             .buttonStyle(.borderless)
-            .help("导入应用")
+            .help(L10n.importApp)
             .disabled(appStore.appDirectory == nil)
 
             Button {
@@ -122,7 +122,7 @@ struct ContentView: View {
                 Image(systemName: "arrow.clockwise")
             }
             .buttonStyle(.borderless)
-            .help("重新扫描")
+            .help(L10n.rescan)
 
             Button {
                 chooseDirectory()
@@ -130,7 +130,7 @@ struct ContentView: View {
                 Image(systemName: "folder.badge.plus")
             }
             .buttonStyle(.borderless)
-            .help("选择应用目录")
+            .help(L10n.selectAppDir)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -161,7 +161,7 @@ struct ContentView: View {
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
-        .help("排序方式")
+        .help(L10n.sortBy)
     }
 
     private var viewModePicker: some View {
@@ -173,7 +173,7 @@ struct ContentView: View {
         }
         .pickerStyle(.segmented)
         .frame(width: 120)
-        .help("切换视图")
+        .help(L10n.switchView)
     }
 
     @ViewBuilder
@@ -210,10 +210,10 @@ struct ContentView: View {
                 .font(.title)
                 .fontWeight(.bold)
 
-            Text("选择一个目录来存放和管理你的便携应用")
+            Text(L10n.welcomeTitle)
                 .foregroundColor(.secondary)
 
-            Button("选择应用目录") {
+            Button(L10n.selectDir) {
                 chooseDirectory()
             }
             .buttonStyle(.borderedProminent)
@@ -227,13 +227,13 @@ struct ContentView: View {
             Image(systemName: "folder")
                 .font(.system(size: 40))
                 .foregroundColor(.secondary)
-            Text("目录中未找到 .app 应用")
+            Text(L10n.noAppsFound)
                 .foregroundColor(.secondary)
             Text(appStore.appDirectory?.path ?? "")
                 .font(.caption)
                 .foregroundColor(.secondary.opacity(0.6))
 
-            Button("导入应用") {
+            Button(L10n.importApp) {
                 importFromFilePicker()
             }
             .buttonStyle(.bordered)
@@ -246,7 +246,7 @@ struct ContentView: View {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 40))
                 .foregroundColor(.secondary)
-            Text("未找到匹配的应用")
+            Text(L10n.noResults)
                 .foregroundColor(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -274,7 +274,7 @@ struct ContentView: View {
                 } else {
                     Image(systemName: "tray")
                         .font(.caption)
-                    Text("未分类")
+                    Text(L10n.uncategorized)
                 }
                 Text("(\(apps.count))")
                     .foregroundColor(.secondary)
@@ -347,7 +347,7 @@ struct ContentView: View {
 
     private func chooseDirectory() {
         let panel = NSOpenPanel()
-        panel.title = "选择应用存放目录"
+        panel.title = L10n.selectDirPanel
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
@@ -361,7 +361,7 @@ struct ContentView: View {
 
     private func importFromFilePicker() {
         let panel = NSOpenPanel()
-        panel.title = "选择要导入的 .app 文件"
+        panel.title = L10n.selectAppPanel
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
@@ -405,8 +405,8 @@ struct ContentView: View {
                 if subItem.identifier?.rawValue == "preferences"
                     || title.contains("settings")
                     || title.contains("preferences")
-                    || title.contains("设置")
-                    || title.contains("偏好") {
+                    || title.contains(L10n.settings.lowercased())
+                    || title.contains(L10n.preferences.lowercased()) {
                     if let action = subItem.action {
                         NSApp.sendAction(action, to: subItem.target, from: nil)
                         return

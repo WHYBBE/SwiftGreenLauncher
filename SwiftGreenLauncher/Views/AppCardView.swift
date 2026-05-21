@@ -20,7 +20,7 @@ struct AppCardView: View {
                         .lineLimit(1)
 
                     if appStore.appsNeedingUpdate.contains(where: { $0.id == app.id }) {
-                        Text("可更新")
+                        Text(L10n.updatable)
                             .font(.caption2)
                             .fontWeight(.semibold)
                             .padding(.horizontal, 6)
@@ -75,7 +75,7 @@ struct AppCardView: View {
                 Image(systemName: "tag")
             }
             .buttonStyle(.borderless)
-            .help("设置分类")
+            .help(L10n.setCategory)
 
             Button {
                 appStore.launchApp(app)
@@ -83,7 +83,7 @@ struct AppCardView: View {
                 Image(systemName: "play.fill")
             }
             .buttonStyle(.borderless)
-            .help("启动应用")
+            .help(L10n.launchApp)
 
             Button {
                 showDetail = true
@@ -91,7 +91,7 @@ struct AppCardView: View {
                 Image(systemName: "info.circle")
             }
             .buttonStyle(.borderless)
-            .help("详细信息")
+            .help(L10n.detailInfo)
 
             Button {
                 appStore.revealInFinder(app)
@@ -99,7 +99,7 @@ struct AppCardView: View {
                 Image(systemName: "folder")
             }
             .buttonStyle(.borderless)
-            .help("在 Finder 中显示")
+            .help(L10n.revealInFinder)
 
             Button(role: .destructive) {
                 showDeleteConfirm = true
@@ -107,7 +107,7 @@ struct AppCardView: View {
                 Image(systemName: "trash")
             }
             .buttonStyle(.borderless)
-            .help("从目录中移除")
+            .help(L10n.removeFromDir)
         }
         .padding(10)
         .background(
@@ -122,13 +122,13 @@ struct AppCardView: View {
             CategoryPickerView(app: app)
                 .environmentObject(appStore)
         }
-        .alert("确认删除", isPresented: $showDeleteConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("删除", role: .destructive) {
+        .alert(L10n.confirmDelete, isPresented: $showDeleteConfirm) {
+            Button(L10n.cancel, role: .cancel) {}
+            Button(L10n.delete, role: .destructive) {
                 appStore.deleteApp(app)
             }
         } message: {
-            Text("确定要从管理目录中删除 \"\(app.displayName)\" 吗？此操作不可撤销。")
+            Text(L10n.deleteMessage(app.displayName))
         }
     }
 

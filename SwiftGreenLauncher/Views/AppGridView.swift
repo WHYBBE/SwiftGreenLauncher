@@ -123,13 +123,13 @@ struct AppGridView: View {
             CategoryPickerView(app: app)
                 .environmentObject(appStore)
         }
-        .alert("确认删除", isPresented: $showDeleteConfirm) {
-            Button("取消", role: .cancel) {}
-            Button("删除", role: .destructive) {
+        .alert(L10n.confirmDelete, isPresented: $showDeleteConfirm) {
+            Button(L10n.cancel, role: .cancel) {}
+            Button(L10n.delete, role: .destructive) {
                 appStore.deleteApp(app)
             }
         } message: {
-            Text("确定要从管理目录中删除 \"\(app.displayName)\" 吗？此操作不可撤销。")
+            Text(L10n.deleteMessage(app.displayName))
         }
     }
 

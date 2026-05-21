@@ -18,9 +18,9 @@ struct ImportView: View {
     private var header: some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
-                Text("导入应用")
+                Text(L10n.importApps)
                     .font(.headline)
-                Text("检测到 \(appStore.importTasks.filter { $0.isUpdate }.count) 个可更新应用")
+                Text(L10n.updatableCount(appStore.importTasks.filter { $0.isUpdate }.count))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -49,23 +49,23 @@ struct ImportView: View {
             if !appStore.importResults.isEmpty {
                 let successCount = appStore.importResults.filter(\.success).count
                 let failCount = appStore.importResults.filter { !$0.success }.count
-                Text("完成: \(successCount) 成功\(failCount > 0 ? ", \(failCount) 失败" : "")")
+                Text(L10n.importResult(successCount, failCount))
                     .font(.caption)
                     .foregroundColor(failCount > 0 ? .red : .green)
             }
             Spacer()
 
             if appStore.importResults.isEmpty {
-                Button("取消") { dismiss() }
+                Button(L10n.cancel) { dismiss() }
                     .buttonStyle(.bordered)
 
-                Button("开始导入") {
+                Button(L10n.startImport) {
                     appStore.executeImport()
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(appStore.isImporting || appStore.importTasks.isEmpty)
             } else {
-                Button("完成") {
+                Button(L10n.done) {
                     appStore.showImportSheet = false
                     appStore.importResults = []
                     appStore.importTasks = []
@@ -96,7 +96,7 @@ struct ImportTaskRow: View {
 
                 if let existing = task.existingApp {
                     HStack(spacing: 4) {
-                        Text("当前版本:")
+                         Text(L10n.currentVersion)
                             .font(.caption2)
                             .foregroundColor(.secondary)
                         Text(existing.shortVersion)
@@ -128,7 +128,7 @@ struct ImportTaskRow: View {
             } else if task.isUpdate {
                 conflictPicker
             } else {
-                Text("新增")
+                 Text(L10n.newApp)
                     .font(.caption)
                     .foregroundColor(.green)
             }
@@ -154,13 +154,13 @@ struct ImportTaskRow: View {
     @ViewBuilder
     private var conflictPicker: some View {
         Menu {
-            Button("替换旧版本") {
+            Button(L10n.replaceOld) {
                 appStore.updateConflictResolution(for: task, resolution: .replace)
             }
-            Button("保留两者") {
+            Button(L10n.keepBoth) {
                 appStore.updateConflictResolution(for: task, resolution: .keepBoth)
             }
-            Button("跳过") {
+            Button(L10n.skip) {
                 appStore.updateConflictResolution(for: task, resolution: .skip)
             }
         } label: {
@@ -176,9 +176,9 @@ struct ImportTaskRow: View {
 extension ConflictResolution {
     var label: String {
         switch self {
-        case .replace: return "替换"
-        case .skip: return "跳过"
-        case .keepBoth: return "保留两者"
+        case .replace: return L10n.replace
+        case .skip: return L10n.skip
+        case .keepBoth: return L10n.keepBoth
         }
     }
 }

@@ -16,7 +16,7 @@ struct CategoryPickerView: View {
                 .lineLimit(1)
 
             if appStore.categories.isEmpty {
-                Text("暂无分类，请先创建")
+                Text(L10n.noCategoriesCreate)
                     .foregroundColor(.secondary)
                     .font(.callout)
             } else {
@@ -42,13 +42,13 @@ struct CategoryPickerView: View {
             }
 
             HStack {
-                Button("完成") {
+                Button(L10n.done) {
                     dismiss()
                 }
                 .buttonStyle(.borderedProminent)
 
                 if !selectedCatIDs.isEmpty {
-                    Button("清除所有分类") {
+                    Button(L10n.clearAllCategories) {
                         appStore.setCategories([], for: app)
                     }
                     .buttonStyle(.bordered)

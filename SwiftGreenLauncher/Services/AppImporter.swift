@@ -27,14 +27,14 @@ struct AppImporter {
 
             switch task.resolution {
             case .skip:
-                return ImportResult(task: task, success: true, message: "已跳过", destinationURL: nil)
+                return ImportResult(task: task, success: true, message: L10n.skipped, destinationURL: nil)
 
             case .replace:
                 if fm.fileExists(atPath: destURL.path) {
                     do {
                         try fm.removeItem(at: destURL)
                     } catch {
-                        return ImportResult(task: task, success: false, message: "无法删除旧版本: \(error.localizedDescription)", destinationURL: nil)
+                        return ImportResult(task: task, success: false, message: L10n.cannotDeleteOld(error.localizedDescription), destinationURL: nil)
                     }
                 }
                 return performTransfer(task: task, to: destURL)
@@ -56,11 +56,11 @@ struct AppImporter {
             case .move:
                 try fm.moveItem(at: task.sourceURL, to: destURL)
             }
-            let verb = task.action == .copy ? "已复制" : "已移动"
-            let extra = task.isUpdate ? "（更新）" : ""
+            let verb = task.action == .copy ? L10n.copied : L10n.moved
+            let extra = task.isUpdate ? L10n.updated : ""
             return ImportResult(task: task, success: true, message: "\(verb)\(extra)", destinationURL: destURL)
         } catch {
-            return ImportResult(task: task, success: false, message: "失败: \(error.localizedDescription)", destinationURL: nil)
+            return ImportResult(task: task, success: false, message: L10n.importFailed(error.localizedDescription), destinationURL: nil)
         }
     }
 

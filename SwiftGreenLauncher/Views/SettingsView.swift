@@ -1,21 +1,28 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @EnvironmentObject var appStore: AppStore
     private enum Tab: Hashable {
-        case general, categories
+        case general, appearance, categories
     }
 
     var body: some View {
         TabView {
             GeneralSettingsTab()
                 .tabItem {
-                    Label("通用", systemImage: "gear")
+                    Label(L10n.general, systemImage: "gear")
                 }
                 .tag(Tab.general)
 
+            AppearanceSettingsTab()
+                .tabItem {
+                    Label(L10n.appearance, systemImage: "circle.lefthalf.filled")
+                }
+                .tag(Tab.appearance)
+
             CategorySettingsTab()
                 .tabItem {
-                    Label("分类", systemImage: "tag")
+                    Label(L10n.categories, systemImage: "tag")
                 }
                 .tag(Tab.categories)
         }
@@ -34,25 +41,25 @@ struct GeneralSettingsTab: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                     } else {
-                        Text("未选择目录").foregroundColor(.secondary)
+                        Text(L10n.dirNotSelected).foregroundColor(.secondary)
                     }
 
                     Spacer()
 
-                    Button("选择目录...") {
+                    Button(L10n.selectDirBtn) {
                         chooseDirectory()
                     }
 
                     if appStore.appDirectory != nil {
-                        Button("清除") {
+                        Button(L10n.clear) {
                             appStore.appDirectory = nil
                         }
                     }
                 }
             } header: {
-                Text("应用存放目录")
+                Text(L10n.appDirSection)
             } footer: {
-                Text("选择一个目录用于存放你的 .app 应用，扫描后即可在此管理它们。")
+                Text(L10n.appDirFooter)
             }
         }
         .formStyle(.grouped)
@@ -61,7 +68,7 @@ struct GeneralSettingsTab: View {
 
     private func chooseDirectory() {
         let panel = NSOpenPanel()
-        panel.title = "选择应用存放目录"
+        panel.title = L10n.selectDirPanel
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
@@ -71,6 +78,48 @@ struct GeneralSettingsTab: View {
             appStore.saveDirectoryBookmark(for: url)
             appStore.appDirectory = url
         }
+    }
+}
+
+struct AppearanceSettingsTab: View {
+    @EnvironmentObject var appStore: AppStore
+
+    var body: some View {
+        Form {
+            Section {
+                Picker(L10n.language, selection: $appStore.appLanguage) {
+                    ForEach(AppLanguage.allCases, id: \.self) { lang in
+                        Text(lang.label).tag(lang)
+                    }
+                }
+                .pickerStyle(.radioGroup)
+            } header: {
+                Text(L10n.language)
+            }
+
+            Section {
+                ForEach(AppAppearance.allCases, id: \.self) { mode in
+                    HStack(spacing: 10) {
+                        Image(systemName: mode.icon)
+                            .frame(width: 20)
+                        Text(mode.label)
+                        Spacer()
+                        if appStore.appAppearance == mode {
+                            Image(systemName: "checkmark")
+                                .foregroundColor(.accentColor)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        withAnimation { appStore.appAppearance = mode }
+                    }
+                }
+            } header: {
+                Text(L10n.appearance)
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 350, height: 250)
     }
 }
 
@@ -84,7 +133,7 @@ struct CategorySettingsTab: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("新建分类")
+                Text(L10n.newCategory)
                     .font(.headline)
                     .padding(.horizontal, 16)
 
@@ -104,15 +153,15 @@ struct CategorySettingsTab: View {
                         ColorPickerPopover(selectedHex: $newCategoryColorHex)
                     }
 
-                    TextField("分类名称", text: $newCategoryName)
+                    TextField(L10n.categoryName, text: $newCategoryName)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { addCategory() }
 
-                    Toggle("折叠", isOn: $newCategoryCollapsed)
+                    Toggle(L10n.collapsed, isOn: $newCategoryCollapsed)
                         .toggleStyle(.checkbox)
                         .font(.caption)
 
-                    Button("添加") {
+                    Button(L10n.add) {
                         addCategory()
                     }
                     .buttonStyle(.borderedProminent)
@@ -131,7 +180,7 @@ struct CategorySettingsTab: View {
                     Image(systemName: "tag")
                         .font(.system(size: 28))
                         .foregroundColor(.secondary)
-                    Text("暂无分类")
+                    Text(L10n.noCategories)
                         .foregroundColor(.secondary)
                 }
                 Spacer()
@@ -183,11 +232,11 @@ struct CategoryRow: View {
                     ColorPickerPopover(selectedHex: $editColorHex)
                 }
 
-                TextField("名称", text: $editName)
+                TextField(L10n.sortName, text: $editName)
                     .textFieldStyle(.roundedBorder)
                     .onSubmit { finishEditing() }
 
-                Toggle("折叠", isOn: $editCollapsed)
+                Toggle(L10n.collapsed, isOn: $editCollapsed)
                     .toggleStyle(.checkbox)
                     .font(.caption)
 
@@ -211,7 +260,7 @@ struct CategoryRow: View {
                     .font(.callout)
 
                 if cat.isCollapsed {
-                    Text("已折叠")
+                    Text(L10n.collapsedBadge)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -220,7 +269,7 @@ struct CategoryRow: View {
 
                 let count = appStore.apps.filter { (appStore.appCategoryMap[$0.identifier] ?? []).contains(cat.id) }.count
                 if count > 0 {
-                    Text("\(count) 个应用")
+                    Text("\(count) \(L10n.appsInCategory)")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -306,7 +355,7 @@ struct ColorPickerPopover: View {
                     Image(systemName: "dice.fill")
                 }
                 .buttonStyle(.borderless)
-                .help("随机颜色")
+                .help(L10n.randomColor)
             }
         }
         .padding(12)

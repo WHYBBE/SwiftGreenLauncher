@@ -29,8 +29,8 @@ struct AppDetailView: View {
                             .textSelection(.enabled)
 
                         HStack(spacing: 12) {
-                            Button("启动") { appStore.launchApp(app) }
-                            Button("在 Finder 中显示") { appStore.revealInFinder(app) }
+                            Button(L10n.launch) { appStore.launchApp(app) }
+                             Button(L10n.revealInFinder) { appStore.revealInFinder(app) }
                         }
                         .buttonStyle(.bordered)
                     }
@@ -38,22 +38,22 @@ struct AppDetailView: View {
 
                 Divider()
 
-                infoRow("名称", app.name)
-                infoRow("显示名称", app.displayName)
+                infoRow(L10n.sortName, app.name)
+                infoRow(L10n.displayName, app.displayName)
                 infoRow("Bundle Identifier", app.identifier)
-                infoRow("版本", app.shortVersion)
+                infoRow(L10n.sortVersion, app.shortVersion)
                 infoRow("Build", app.version)
                 if let exec = app.executableName {
-                    infoRow("可执行文件", exec)
+                    infoRow(L10n.executable, exec)
                 }
                 if let minVer = app.minimumSystemVersion {
-                    infoRow("最低系统版本", minVer)
+                    infoRow(L10n.minSystemVer, minVer)
                 }
-                infoRow("大小", ByteCountFormatter.string(fromByteCount: app.fileSize, countStyle: .file))
+                infoRow(L10n.sortSize, ByteCountFormatter.string(fromByteCount: app.fileSize, countStyle: .file))
                 if let date = app.lastModified {
-                    infoRow("最后修改", dateFormatter.string(from: date))
+                    infoRow(L10n.lastModified, dateFormatter.string(from: date))
                 }
-                infoRow("路径", app.bundlePath.path)
+                infoRow(L10n.path, app.bundlePath.path)
             }
             .padding(20)
         }

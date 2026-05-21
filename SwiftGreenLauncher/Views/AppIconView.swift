@@ -66,11 +66,11 @@ struct AppIconView: View {
             showCategoryPicker = true
         }
         .contextMenu {
-            Button("启动") { appStore.launchApp(app) }
-            Button("详情") { showDetail = true }
-            Button("在 Finder 中显示") { appStore.revealInFinder(app) }
+            Button(L10n.launch) { appStore.launchApp(app) }
+            Button(L10n.detail) { showDetail = true }
+            Button(L10n.revealInFinder) { appStore.revealInFinder(app) }
             Divider()
-            Button("设置分类...") { showCategoryPicker = true }
+            Button(L10n.setCategoryDots) { showCategoryPicker = true }
         }
         .popover(isPresented: $showDetail) {
             AppDetailView(app: app)
@@ -79,7 +79,7 @@ struct AppIconView: View {
             CategoryPickerView(app: app)
                 .environmentObject(appStore)
         }
-        .help("双击启动，单击设置分类")
+        .help(L10n.doubleClickLaunch)
     }
 
     @ViewBuilder
