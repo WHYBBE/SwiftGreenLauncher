@@ -24,6 +24,7 @@
 		A100010100000000000015 /* AppCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000015 /* AppCategory.swift */; };
 		A100010100000000000017 /* CategoryPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000017 /* CategoryPickerView.swift */; };
 		A100010100000000000018 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000018 /* L10n.swift */; };
+		A100010100000000000019 /* DirectoryConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100020100000000000019 /* DirectoryConfig.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +46,7 @@
 		A100020100000000000015 /* AppCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCategory.swift; sourceTree = "<group>"; };
 		A100020100000000000017 /* CategoryPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryPickerView.swift; sourceTree = "<group>"; };
 		A100020100000000000018 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		A100020100000000000019 /* DirectoryConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DirectoryConfig.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -93,6 +95,7 @@
 				A100020100000000000010 /* ImportModels.swift */,
 				A100020100000000000015 /* AppCategory.swift */,
 				A100020100000000000018 /* L10n.swift */,
+				A100020100000000000019 /* DirectoryConfig.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -196,6 +199,7 @@
 				A100010100000000000015 /* AppCategory.swift in Sources */,
 				A100010100000000000017 /* CategoryPickerView.swift in Sources */,
 				A100010100000000000018 /* L10n.swift in Sources */,
+				A100010100000000000019 /* DirectoryConfig.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

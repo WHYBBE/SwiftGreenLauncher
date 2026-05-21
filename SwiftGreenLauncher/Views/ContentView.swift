@@ -23,7 +23,7 @@ struct ContentView: View {
             handleDrop(providers)
         }
         .overlay {
-            if dragOver && appStore.appDirectory != nil {
+            if dragOver && !appStore.directories.isEmpty {
                 RoundedRectangle(cornerRadius: 12)
                     .strokeBorder(style: StrokeStyle(lineWidth: 3, dash: [10]))
                     .foregroundColor(.accentColor)
@@ -45,10 +45,17 @@ struct ContentView: View {
     private var sidebar: some View {
         VStack(spacing: 0) {
             List(selection: $appStore.selectedCategory) {
-                Section(L10n.categories) {
+                Section(L10n.directories) {
                     Label(L10n.allApps, systemImage: "app.dashed")
                         .tag(SidebarSelection.all)
 
+                    ForEach(appStore.directories) { dir in
+                        Label(dir.name, systemImage: "folder")
+                            .tag(SidebarSelection.directory(dir.id))
+                    }
+                }
+
+                Section(L10n.categories) {
                     ForEach(appStore.categories.filter { !$0.isCollapsed }) { cat in
                         HStack(spacing: 6) {
                             Circle()
@@ -115,7 +122,7 @@ struct ContentView: View {
             }
             .buttonStyle(.borderless)
             .help(L10n.importApp)
-            .disabled(appStore.appDirectory == nil)
+            .disabled(appStore.activeDirectories.isEmpty)
 
             Button {
                 withAnimation { appStore.scanForApps() }
@@ -179,7 +186,7 @@ struct ContentView: View {
 
     @ViewBuilder
     private var mainContent: some View {
-        if appStore.appDirectory == nil {
+        if appStore.directories.isEmpty {
             emptySetupView
         } else if appStore.filteredApps.isEmpty && !appStore.isScanning {
             if appStore.searchText.isEmpty {
@@ -230,7 +237,7 @@ struct ContentView: View {
                 .foregroundColor(.secondary)
             Text(L10n.noAppsFound)
                 .foregroundColor(.secondary)
-            Text(appStore.appDirectory?.path ?? "")
+            Text(appStore.directories.first?.path ?? "")
                 .font(.caption)
                 .foregroundColor(.secondary.opacity(0.6))
 
@@ -355,8 +362,8 @@ struct ContentView: View {
         panel.canCreateDirectories = true
 
         if panel.runModal() == .OK, let url = panel.url {
-            appStore.saveDirectoryBookmark(for: url)
-            appStore.appDirectory = url
+            let name = url.deletingPathExtension().lastPathComponent
+            appStore.addDirectory(name: name, path: url.path)
         }
     }
 

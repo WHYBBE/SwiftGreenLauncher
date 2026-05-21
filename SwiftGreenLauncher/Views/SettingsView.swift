@@ -31,42 +31,114 @@ struct SettingsView: View {
 
 struct GeneralSettingsTab: View {
     @EnvironmentObject var appStore: AppStore
+    @State private var newDirName = ""
+    @State private var showEditDir: DirectoryConfig?
+    @State private var editName = ""
+    @State private var showDuplicateAlert = false
 
     var body: some View {
-        Form {
-            Section {
-                HStack {
-                    if let dir = appStore.appDirectory {
-                        Text(dir.path)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                    } else {
-                        Text(L10n.dirNotSelected).foregroundColor(.secondary)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.addDir)
+                    .font(.headline)
+                    .padding(.horizontal, 16)
+
+                HStack(spacing: 10) {
+                    TextField(L10n.dirNamePlaceholder, text: $newDirName)
+                        .textFieldStyle(.roundedBorder)
+                        .frame(width: 160)
+
+                    Button(L10n.add) {
+                        addDirectory()
                     }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(newDirName.isEmpty)
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.top, 16)
+            .padding(.bottom, 12)
 
-                    Spacer()
+            Divider()
 
-                    Button(L10n.selectDirBtn) {
-                        chooseDirectory()
-                    }
+            if appStore.directories.isEmpty {
+                Spacer()
+                VStack(spacing: 8) {
+                    Image(systemName: "folder.badge.plus")
+                        .font(.system(size: 28))
+                        .foregroundColor(.secondary)
+                    Text(L10n.noDirs)
+                        .foregroundColor(.secondary)
+                }
+                Spacer()
+            } else {
+                List {
+                    ForEach(appStore.directories) { dir in
+                        HStack(spacing: 8) {
+                            if showEditDir?.id == dir.id {
+                                TextField(L10n.dirName, text: $editName)
+                                    .textFieldStyle(.roundedBorder)
+                                    .onSubmit { finishEditDir(dir) }
 
-                    if appStore.appDirectory != nil {
-                        Button(L10n.clear) {
-                            appStore.appDirectory = nil
+                                Button { finishEditDir(dir) } label: {
+                                    Image(systemName: "checkmark.circle.fill")
+                                }
+                                .buttonStyle(.borderless)
+                                .foregroundColor(.green)
+
+                                Button { showEditDir = nil } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                }
+                                .buttonStyle(.borderless)
+                                .foregroundColor(.secondary)
+                            } else {
+                                Image(systemName: "folder")
+                                    .foregroundColor(.secondary)
+
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(dir.name)
+                                        .font(.callout)
+                                    Text(dir.path)
+                                        .font(.caption2)
+                                        .foregroundColor(.secondary)
+                                        .lineLimit(1)
+                                }
+
+                                Spacer()
+
+                                let count = appStore.apps.filter { $0.bundlePath.path.hasPrefix(dir.path) }.count
+                                Text(L10n.appsInDir(count))
+                                    .font(.caption)
+                                    .foregroundColor(.secondary)
+
+                                Button { startEditDir(dir) } label: {
+                                    Image(systemName: "pencil")
+                                }
+                                .buttonStyle(.borderless)
+
+                                Button(role: .destructive) {
+                                    appStore.removeDirectory(dir)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .buttonStyle(.borderless)
+                            }
                         }
+                        .padding(.vertical, 2)
                     }
                 }
-            } header: {
-                Text(L10n.appDirSection)
-            } footer: {
-                Text(L10n.appDirFooter)
+                .listStyle(.inset)
             }
         }
-        .formStyle(.grouped)
-        .frame(width: 450, height: 150)
+        .frame(width: 480, height: 420)
+        .alert(L10n.dirDuplicate, isPresented: $showDuplicateAlert) {
+            Button(L10n.done, role: .cancel) {}
+        } message: {
+            Text(L10n.dirDuplicateMsg)
+        }
     }
 
-    private func chooseDirectory() {
+    private func addDirectory() {
         let panel = NSOpenPanel()
         panel.title = L10n.selectDirPanel
         panel.canChooseFiles = false
@@ -75,9 +147,23 @@ struct GeneralSettingsTab: View {
         panel.canCreateDirectories = true
 
         if panel.runModal() == .OK, let url = panel.url {
-            appStore.saveDirectoryBookmark(for: url)
-            appStore.appDirectory = url
+            let name = newDirName.isEmpty ? url.deletingPathExtension().lastPathComponent : newDirName
+            if !appStore.addDirectory(name: name, path: url.path) {
+                showDuplicateAlert = true
+            }
+            newDirName = ""
         }
+    }
+
+    private func startEditDir(_ dir: DirectoryConfig) {
+        showEditDir = dir
+        editName = dir.name
+    }
+
+    private func finishEditDir(_ dir: DirectoryConfig) {
+        guard !editName.isEmpty else { return }
+        appStore.updateDirectory(DirectoryConfig(id: dir.id, name: editName, path: dir.path))
+        showEditDir = nil
     }
 }
 

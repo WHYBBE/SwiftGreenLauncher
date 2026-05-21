@@ -175,4 +175,15 @@ enum L10n {
     static var keepBoth: String { lang == .zh ? "保留两者" : "Keep both" }
     static var skip: String { lang == .zh ? "跳过" : "Skip" }
     static var replace: String { lang == .zh ? "替换" : "Replace" }
+
+    // MARK: - Directories
+    static var directories: String { lang == .zh ? "目录" : "Directories" }
+    static var dirName: String { lang == .zh ? "目录名称" : "Directory Name" }
+    static var dirPath: String { lang == .zh ? "目录路径" : "Directory Path" }
+    static var addDir: String { lang == .zh ? "添加目录" : "Add Directory" }
+    static var noDirs: String { lang == .zh ? "暂无目录，请添加一个" : "No directories. Add one to get started." }
+    static var dirNamePlaceholder: String { lang == .zh ? "例如：工作应用" : "e.g. Work Apps" }
+    static func appsInDir(_ n: Int) -> String { lang == .zh ? "\(n) 个应用" : "\(n) app(s)" }
+    static var dirDuplicate: String { lang == .zh ? "目录已存在" : "Directory Already Exists" }
+    static var dirDuplicateMsg: String { lang == .zh ? "该目录路径已添加过，不能重复添加。" : "This directory path has already been added." }
 }

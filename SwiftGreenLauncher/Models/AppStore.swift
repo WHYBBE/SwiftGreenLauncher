@@ -42,20 +42,16 @@ enum SortField: String, CaseIterable {
 
 enum SidebarSelection: Hashable {
     case all
+    case directory(UUID)
     case category(UUID)
 }
 
 class AppStore: ObservableObject {
     @Published var apps: [AppInfo] = []
-    @Published var appDirectory: URL? {
-        didSet {
-            if oldValue != appDirectory {
-                stopAccessingDirectory()
-                saveDirectoryPreference()
-                startAccessingAndScan()
-            }
-        }
+    @Published var directories: [DirectoryConfig] = [] {
+        didSet { saveDirectories() }
     }
+    @Published var selectedCategory: SidebarSelection = .all
     @Published var isScanning = false
     @Published var searchText = ""
 
@@ -75,7 +71,6 @@ class AppStore: ObservableObject {
     @Published var appCategoryMap: [String: [UUID]] = [:] {
         didSet { saveAppCategoryMap() }
     }
-    @Published var selectedCategory: SidebarSelection = .all
 
     @Published var appLanguage: AppLanguage = .zh {
         didSet {
@@ -95,8 +90,7 @@ class AppStore: ObservableObject {
     @Published var isImporting = false
     @Published var showImportSheet = false
 
-    private let directoryKey = "SwiftGreenLauncher.appDirectory"
-    private let bookmarkKey = "SwiftGreenLauncher.directoryBookmark"
+    private let directoriesKey = "SwiftGreenLauncher.directories"
     private let viewModeKey = "SwiftGreenLauncher.viewMode"
     private let sortFieldKey = "SwiftGreenLauncher.sortField"
     private let sortAscendingKey = "SwiftGreenLauncher.sortAscending"
@@ -104,7 +98,20 @@ class AppStore: ObservableObject {
     private let appCategoryMapKey = "SwiftGreenLauncher.appCategoryMap"
     private let languageKey = "SwiftGreenLauncher.language"
     private let appearanceKey = "SwiftGreenLauncher.appearance"
-    private var directoryAccessScope: Any?
+
+    var activeDirectories: [DirectoryConfig] {
+        switch selectedCategory {
+        case .all:
+            return directories
+        case .directory(let dirID):
+            if let dir = directories.first(where: { $0.id == dirID }) {
+                return [dir]
+            }
+            return directories
+        case .category:
+            return directories
+        }
+    }
 
     var filteredApps: [AppInfo] {
         let base: [AppInfo]
@@ -121,6 +128,8 @@ class AppStore: ObservableObject {
         let filtered: [AppInfo]
         switch selectedCategory {
         case .all:
+            filtered = base
+        case .directory:
             filtered = base
         case .category(let catID):
             if categories.first(where: { $0.id == catID })?.isCollapsed == true {
@@ -174,26 +183,57 @@ class AppStore: ObservableObject {
 
     init() {
         loadViewPreferences()
+        loadDirectories()
         loadCategories()
         loadAppCategoryMap()
-        loadDirectoryPreference()
         L10n.setLanguage(appLanguage)
         applyAppearance()
     }
 
     func scanForApps() {
-        guard let dir = appDirectory else {
+        let dirs = activeDirectories
+        guard !dirs.isEmpty else {
             apps = []
             return
         }
         isScanning = true
         DispatchQueue.global(qos: .userInitiated).async {
-            let found = AppScanner.scan(directory: dir)
+            var allFound: [AppInfo] = []
+            for dir in dirs {
+                let found = AppScanner.scan(directory: dir.url)
+                allFound.append(contentsOf: found)
+            }
             DispatchQueue.main.async {
-                self.apps = found
+                self.apps = allFound
                 self.isScanning = false
             }
         }
+    }
+
+    func addDirectory(name: String, path: String) -> Bool {
+        let resolved = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        if directories.contains(where: { URL(fileURLWithPath: $0.path).resolvingSymlinksInPath().path == resolved }) {
+            return false
+        }
+        let dir = DirectoryConfig(name: name, path: path)
+        directories.append(dir)
+        scanForApps()
+        return true
+    }
+
+    func updateDirectory(_ dir: DirectoryConfig) {
+        if let idx = directories.firstIndex(where: { $0.id == dir.id }) {
+            directories[idx] = dir
+            scanForApps()
+        }
+    }
+
+    func removeDirectory(_ dir: DirectoryConfig) {
+        directories.removeAll { $0.id == dir.id }
+        if case .directory(let dirID) = selectedCategory, dirID == dir.id {
+            selectedCategory = .all
+        }
+        scanForApps()
     }
 
     func launchApp(_ app: AppInfo) {
@@ -233,17 +273,22 @@ class AppStore: ObservableObject {
     }
 
     func executeImport() {
-        guard let dir = appDirectory else { return }
+        let dirs = activeDirectories
+        guard let dir = dirs.first else { return }
         isImporting = true
         isScanning = true
         let tasks = importTasks
         DispatchQueue.global(qos: .userInitiated).async {
-            let results = AppImporter.execute(tasks: tasks, destinationDir: dir)
-            let found = AppScanner.scan(directory: dir)
+            let results = AppImporter.execute(tasks: tasks, destinationDir: dir.url)
+            var allFound: [AppInfo] = []
+            for d in dirs {
+                let found = AppScanner.scan(directory: d.url)
+                allFound.append(contentsOf: found)
+            }
             DispatchQueue.main.async {
                 self.importResults = results
                 self.isImporting = false
-                self.apps = found
+                self.apps = allFound
                 self.isScanning = false
             }
         }
@@ -276,50 +321,25 @@ class AppStore: ObservableObject {
         }
     }
 
-    func saveDirectoryBookmark(for url: URL) {
-        do {
-            let data = try url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
-            UserDefaults.standard.set(data, forKey: bookmarkKey)
-        } catch {
-            UserDefaults.standard.set(url.path.data(using: .utf8), forKey: bookmarkKey)
-        }
-    }
-
-    func startAccessingDirectory() -> Bool {
-        guard let dir = appDirectory else { return false }
-        if dir.startAccessingSecurityScopedResource() {
-            directoryAccessScope = dir
-            return true
-        }
-        return false
-    }
-
-    func stopAccessingDirectory() {
-        if let scope = directoryAccessScope as? URL {
-            scope.stopAccessingSecurityScopedResource()
-        }
-        directoryAccessScope = nil
-    }
-
-    private func startAccessingAndScan() {
-        if appDirectory != nil {
-            scanForApps()
-        }
-    }
-
-    private func saveDirectoryPreference() {
-        if let url = appDirectory {
-            UserDefaults.standard.set(url.path, forKey: directoryKey)
-            saveDirectoryBookmark(for: url)
+    private func applyAppearance() {
+        if let appearance = appAppearance.nsAppearance {
+            NSApp.appearance = appearance
         } else {
-            UserDefaults.standard.removeObject(forKey: directoryKey)
-            UserDefaults.standard.removeObject(forKey: bookmarkKey)
+            NSApp.appearance = nil
+        }
+        NSApp.windows.forEach { $0.invalidateShadow() }
+    }
+
+    private func saveDirectories() {
+        if let data = try? JSONEncoder().encode(directories) {
+            UserDefaults.standard.set(data, forKey: directoriesKey)
         }
     }
 
-    private func loadDirectoryPreference() {
-        if let path = UserDefaults.standard.string(forKey: directoryKey) {
-            appDirectory = URL(fileURLWithPath: path)
+    private func loadDirectories() {
+        if let data = UserDefaults.standard.data(forKey: directoriesKey),
+           let decoded = try? JSONDecoder().decode([DirectoryConfig].self, from: data) {
+            directories = decoded
         }
     }
 
@@ -341,15 +361,6 @@ class AppStore: ObservableObject {
             sortField = field
         }
         sortAscending = UserDefaults.standard.object(forKey: sortAscendingKey) as? Bool ?? true
-    }
-
-    private func applyAppearance() {
-        if let appearance = appAppearance.nsAppearance {
-            NSApp.appearance = appearance
-        } else {
-            NSApp.appearance = nil
-        }
-        NSApp.windows.forEach { $0.invalidateShadow() }
     }
 
     private func saveCategories() {
