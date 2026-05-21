@@ -34,18 +34,19 @@ struct AppGridView: View {
 
                     if !appStore.categoriesForApp(app).isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 3) {
+                            HStack(spacing: 4) {
                                 ForEach(appStore.categoriesForApp(app)) { cat in
                                     HStack(spacing: 2) {
                                         Circle()
                                             .fill(Color(hex: cat.colorHex))
-                                            .frame(width: 5, height: 5)
+                                            .frame(width: 6, height: 6)
                                         Text(cat.name)
-                                            .font(.system(size: 8))
+                                            .font(.system(size: 9))
                                     }
-                                    .padding(.horizontal, 3)
+                                    .padding(.horizontal, 4)
                                     .padding(.vertical, 1)
                                     .background(Capsule().fill(Color(hex: cat.colorHex).opacity(0.12)))
+                                    .foregroundColor(Color(hex: cat.colorHex))
                                 }
                             }
                         }
