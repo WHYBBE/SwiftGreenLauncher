@@ -65,7 +65,7 @@ struct ContentView: View {
                 Spacer()
 
                 Button {
-                    NSApp.sendAction(Selector(("showSettingsWindow:")), to: nil, from: nil)
+                    openSettings()
                 } label: {
                     Image(systemName: "gearshape")
                 }
@@ -393,5 +393,26 @@ struct ContentView: View {
             }
         }
         return true
+    }
+
+    private func openSettings() {
+        NSApp.activate(ignoringOtherApps: true)
+        guard let menu = NSApp.mainMenu else { return }
+        for item in menu.items {
+            guard let submenu = item.submenu else { continue }
+            for subItem in submenu.items {
+                let title = subItem.title.lowercased()
+                if subItem.identifier?.rawValue == "preferences"
+                    || title.contains("settings")
+                    || title.contains("preferences")
+                    || title.contains("设置")
+                    || title.contains("偏好") {
+                    if let action = subItem.action {
+                        NSApp.sendAction(action, to: subItem.target, from: nil)
+                        return
+                    }
+                }
+            }
+        }
     }
 }
