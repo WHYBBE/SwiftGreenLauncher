@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ContentView: View {
     @EnvironmentObject var appStore: AppStore
+    @Environment(\.openSettings) private var openSettingsAction
     @State private var dragOver = false
     @State private var showGroupedByCategory = false
 
@@ -65,7 +66,7 @@ struct ContentView: View {
                 Spacer()
 
                 Button {
-                    openSettings()
+                    openSettingsAction()
                 } label: {
                     Image(systemName: "gearshape")
                 }
@@ -395,24 +396,4 @@ struct ContentView: View {
         return true
     }
 
-    private func openSettings() {
-        NSApp.activate(ignoringOtherApps: true)
-        guard let menu = NSApp.mainMenu else { return }
-        for item in menu.items {
-            guard let submenu = item.submenu else { continue }
-            for subItem in submenu.items {
-                let title = subItem.title.lowercased()
-                if subItem.identifier?.rawValue == "preferences"
-                    || title.contains("settings")
-                    || title.contains("preferences")
-                    || title.contains(L10n.settings.lowercased())
-                    || title.contains(L10n.preferences.lowercased()) {
-                    if let action = subItem.action {
-                        NSApp.sendAction(action, to: subItem.target, from: nil)
-                        return
-                    }
-                }
-            }
-        }
-    }
 }
