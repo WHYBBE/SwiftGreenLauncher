@@ -90,6 +90,7 @@ class AppStore: ObservableObject {
     @Published var isImporting = false
     @Published var showImportSheet = false
     @Published var importTargetDirID: UUID?
+    @Published var hoveredApp: AppInfo?
 
     private let directoriesKey = "SwiftGreenLauncher.directories"
     private let viewModeKey = "SwiftGreenLauncher.viewMode"

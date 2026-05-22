@@ -40,6 +40,29 @@ struct ContentView: View {
                     }
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if let hovered = appStore.hoveredApp {
+                HStack(spacing: 6) {
+                    Text(hovered.displayName)
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                    Text("·")
+                        .foregroundColor(.secondary.opacity(0.5))
+                    Text(L10n.doubleClickLaunch)
+                        .font(.system(size: 10))
+                        .foregroundColor(.secondary)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(Color(nsColor: .controlBackgroundColor).opacity(0.8))
+                )
+                .padding(12)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.15), value: appStore.hoveredApp != nil)
+            }
+        }
     }
 
     private var sidebar: some View {

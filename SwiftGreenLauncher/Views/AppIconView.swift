@@ -9,25 +9,28 @@ struct AppIconView: View {
     @State private var showCategoryPicker = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            iconView
-                .frame(width: 64, height: 64)
+        ZStack(alignment: .bottomTrailing) {
+            VStack(spacing: 6) {
+                iconView
+                    .frame(width: 64, height: 64)
 
-            Text(app.displayName)
-                .font(.caption)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
+                Text(app.displayName)
+                    .font(.caption)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .multilineTextAlignment(.center)
 
-            Text(app.shortVersion)
-                .font(.system(size: 9))
-                .foregroundColor(.secondary)
+                Text(app.shortVersion)
+                    .font(.system(size: 9))
+                    .foregroundColor(.secondary)
 
-            if !appStore.categoriesForApp(app).isEmpty {
-                HStack(spacing: 3) {
-                    ForEach(appStore.categoriesForApp(app)) { cat in
-                        Circle()
-                            .fill(Color(hex: cat.colorHex))
-                            .frame(width: 6, height: 6)
+                if !appStore.categoriesForApp(app).isEmpty {
+                    HStack(spacing: 3) {
+                        ForEach(appStore.categoriesForApp(app)) { cat in
+                            Circle()
+                                .fill(Color(hex: cat.colorHex))
+                                .frame(width: 6, height: 6)
+                        }
                     }
                 }
             }
@@ -38,7 +41,11 @@ struct AppIconView: View {
             RoundedRectangle(cornerRadius: 6)
                 .fill(isHovered ? Color.accentColor.opacity(0.05) : Color.clear)
         )
-        .onHover { hovering in isHovered = hovering }
+        .onHover { hovering in
+            isHovered = hovering
+            appStore.hoveredApp = hovering ? app : nil
+        }
+        .help(app.displayName)
         .onAppear { loadIcon() }
         .onTapGesture(count: 2) {
             appStore.launchApp(app)
@@ -60,7 +67,6 @@ struct AppIconView: View {
             CategoryPickerView(app: app)
                 .environmentObject(appStore)
         }
-        .help(L10n.doubleClickLaunch)
     }
 
     @ViewBuilder
