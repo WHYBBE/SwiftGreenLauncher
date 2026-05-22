@@ -24,8 +24,10 @@ struct AppIconView: View {
                     .font(.system(size: 9))
                     .foregroundColor(.secondary)
 
-                if !appStore.categoriesForApp(app).isEmpty {
-                    HStack(spacing: 3) {
+                HStack(spacing: 3) {
+                    if appStore.categoriesForApp(app).isEmpty {
+                        Color.clear.frame(width: 6, height: 6)
+                    } else {
                         ForEach(appStore.categoriesForApp(app)) { cat in
                             Circle()
                                 .fill(Color(hex: cat.colorHex))
@@ -33,6 +35,7 @@ struct AppIconView: View {
                         }
                     }
                 }
+                .frame(height: 6)
             }
         }
         .frame(width: 90)
